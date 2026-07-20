@@ -1,0 +1,3 @@
+- [APEX-Mind architecture](apex-mind-arch.md) — full-stack industrial AI app: api-server (Express+Drizzle), apex-mind (React+Vite), shared libs.
+- [Orval zod-v3 anonymous-object rule](orval-zod-v3.md) — bare `type: object` in OpenAPI generates `zod.looseObject` which breaks zod v3; always use named component schemas.
+- [Dashboard SQL counts fix](dashboard-sql-counts.md) — `db.execute()` returns non-iterable in this stack; use `db.select({ count: count() }).from(table)` instead.

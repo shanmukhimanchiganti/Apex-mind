@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "APEX-Mind"
+version = "1.0.0"
+id = "artifacts/apex-mind"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19719
+
+[services.development]
+run = "pnpm --filter @workspace/apex-mind run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/apex-mind", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/apex-mind/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19719"
+BASE_PATH = "/"

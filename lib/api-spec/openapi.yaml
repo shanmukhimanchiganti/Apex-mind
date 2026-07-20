@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: APEX-Mind API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: assets
+    description: Industrial asset operations
+  - name: documents
+    description: Document management
+  - name: graph
+    description: Knowledge graph operations
+  - name: chat
+    description: Field Copilot chat operations
+  - name: compliance
+    description: HSE compliance operations
+  - name: rca
+    description: Root cause analysis
+  - name: tribal
+    description: Tribal knowledge capture
+  - name: dashboard
+    description: Dashboard summary data
+  - name: notifications
+    description: Notifications
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +42,552 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Dashboard ────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get plant-level KPI summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/uptime-trend:
+    get:
+      operationId: getUptimeTrend
+      tags: [dashboard]
+      summary: Get 30-day uptime trend data
+      responses:
+        "200":
+          description: Uptime trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UptimeTrendPoint"
+
+  /dashboard/activity-feed:
+    get:
+      operationId: getActivityFeed
+      tags: [dashboard]
+      summary: Get recent activity feed entries
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityFeedEntry"
+
+  # ─── Assets ───────────────────────────────────────────────────────────────
+  /assets:
+    get:
+      operationId: listAssets
+      tags: [assets]
+      summary: List all assets
+      responses:
+        "200":
+          description: List of assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+
+  /assets/{id}:
+    get:
+      operationId: getAsset
+      tags: [assets]
+      summary: Get asset by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetDetail"
+        "404":
+          description: Not found
+
+  /assets/{id}/maintenance-records:
+    get:
+      operationId: getAssetMaintenanceRecords
+      tags: [assets]
+      summary: Get maintenance records for an asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Maintenance records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaintenanceRecord"
+
+  /assets/{id}/work-orders:
+    get:
+      operationId: getAssetWorkOrders
+      tags: [assets]
+      summary: Get work orders for an asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Work orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkOrder"
+
+  /assets/{id}/inspections:
+    get:
+      operationId: getAssetInspections
+      tags: [assets]
+      summary: Get inspections for an asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Inspections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Inspection"
+
+  # ─── Documents ────────────────────────────────────────────────────────────
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List all documents
+      responses:
+        "200":
+          description: Documents list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [documents]
+      summary: Get document by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Document detail with entities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentDetail"
+        "404":
+          description: Not found
+
+  /documents/{id}/extract:
+    post:
+      operationId: extractDocumentEntities
+      tags: [documents]
+      summary: Trigger entity extraction for a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Extraction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractionResult"
+
+  # ─── Knowledge Graph ──────────────────────────────────────────────────────
+  /graph:
+    get:
+      operationId: getGraph
+      tags: [graph]
+      summary: Get full graph (nodes + edges)
+      parameters:
+        - name: groups
+          in: query
+          schema:
+            type: string
+          description: Comma-separated groups to filter
+      responses:
+        "200":
+          description: Graph data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphData"
+
+  /graph/nodes/{nodeId}/neighbors:
+    get:
+      operationId: getNodeNeighbors
+      tags: [graph]
+      summary: Get neighbors of a graph node
+      parameters:
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Neighbors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphData"
+
+  /graph/nodes/{nodeId}/verify:
+    post:
+      operationId: verifyNodeRelation
+      tags: [graph]
+      summary: Mark a node's edges as verified
+      parameters:
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphNode"
+
+  /graph/stats:
+    get:
+      operationId: getGraphStats
+      tags: [graph]
+      summary: Get graph density growth stats
+      responses:
+        "200":
+          description: Graph stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphStats"
+
+  # ─── Chat / Field Copilot ─────────────────────────────────────────────────
+  /chat/conversations:
+    get:
+      operationId: listConversations
+      tags: [chat]
+      summary: List recent conversations
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [chat]
+      summary: Start a new conversation
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /chat/conversations/{id}/messages:
+    get:
+      operationId: getConversationMessages
+      tags: [chat]
+      summary: Get messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message and get an AI-cited response
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageInput"
+      responses:
+        "200":
+          description: AI response with citations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /chat/benchmark-questions:
+    get:
+      operationId: getBenchmarkQuestions
+      tags: [chat]
+      summary: Get canned benchmark questions
+      responses:
+        "200":
+          description: Benchmark questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BenchmarkQuestion"
+
+  /chat/agent-trace:
+    get:
+      operationId: getAgentTrace
+      tags: [chat]
+      summary: Get recent agent trace logs
+      responses:
+        "200":
+          description: Agent trace logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentTraceLog"
+
+  # ─── RCA ─────────────────────────────────────────────────────────────────
+  /rca/{assetId}:
+    get:
+      operationId: getAssetRca
+      tags: [rca]
+      summary: Get or generate RCA report for an asset
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: RCA report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcaReport"
+
+  /rca/{assetId}/generate:
+    post:
+      operationId: generateAssetRca
+      tags: [rca]
+      summary: (Re)generate RCA report for an asset using AI
+      parameters:
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Generated RCA report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RcaReport"
+
+  # ─── Compliance ───────────────────────────────────────────────────────────
+  /compliance:
+    get:
+      operationId: listComplianceChecks
+      tags: [compliance]
+      summary: List all compliance check results
+      responses:
+        "200":
+          description: Compliance checks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComplianceCheck"
+
+  /compliance/summary:
+    get:
+      operationId: getComplianceSummary
+      tags: [compliance]
+      summary: Get compliance pass/gap summary counts
+      responses:
+        "200":
+          description: Compliance summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceSummary"
+
+  /compliance/{checkId}/export:
+    post:
+      operationId: exportComplianceEvidence
+      tags: [compliance]
+      summary: Generate and export audit evidence package
+      parameters:
+        - name: checkId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Evidence package
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidencePackage"
+
+  /compliance/run:
+    post:
+      operationId: runComplianceChecks
+      tags: [compliance]
+      summary: Run all compliance checks against current asset states
+      responses:
+        "200":
+          description: Run result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceRunResult"
+
+  # ─── Tribal Knowledge ─────────────────────────────────────────────────────
+  /tribal-knowledge:
+    get:
+      operationId: listTribalKnowledge
+      tags: [tribal]
+      summary: List tribal knowledge notes
+      parameters:
+        - name: assetId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TribalKnowledgeNote"
+    post:
+      operationId: createTribalKnowledge
+      tags: [tribal]
+      summary: Save a tribal knowledge note to graph
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TribalKnowledgeInput"
+      responses:
+        "201":
+          description: Created note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TribalKnowledgeNote"
+
+  # ─── Notifications ────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +595,658 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ─── Dashboard ─────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      properties:
+        plantUptimePercent:
+          type: number
+        documentsIngested:
+          type: integer
+        registeredTags:
+          type: integer
+        activeComplianceGaps:
+          type: integer
+        criticalAssets:
+          type: integer
+        warningAssets:
+          type: integer
+        normalAssets:
+          type: integer
+        graphNodeCount:
+          type: integer
+        tribalNotesCount:
+          type: integer
+      required:
+        - plantUptimePercent
+        - documentsIngested
+        - registeredTags
+        - activeComplianceGaps
+        - criticalAssets
+        - warningAssets
+        - normalAssets
+        - graphNodeCount
+        - tribalNotesCount
+
+    UptimeTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        uptime:
+          type: number
+        incidents:
+          type: integer
+      required: [date, uptime, incidents]
+
+    ActivityFeedEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [tribal_knowledge, compliance_gap, risk_alert, extraction_complete, work_order]
+        message:
+          type: string
+        assetTag:
+          type: ["string", "null"]
+        author:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, type, message, createdAt]
+
+    # ─── Assets ────────────────────────────────────────────────────────────
+    Asset:
+      type: object
+      properties:
+        id:
+          type: string
+        tag:
+          type: string
+        name:
+          type: string
+        unitLocation:
+          type: string
+        status:
+          type: string
+          enum: [Normal, Warning, Critical]
+        currentTemp:
+          type: number
+        currentVibration:
+          type: number
+        currentFlow:
+          type: number
+        maxFlow:
+          type: number
+        riskScore:
+          type: number
+        createdAt:
+          type: string
+      required: [id, tag, name, unitLocation, status, currentTemp, currentVibration, currentFlow, maxFlow, riskScore, createdAt]
+
+    AssetDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        tag:
+          type: string
+        name:
+          type: string
+        unitLocation:
+          type: string
+        status:
+          type: string
+          enum: [Normal, Warning, Critical]
+        currentTemp:
+          type: number
+        currentVibration:
+          type: number
+        currentFlow:
+          type: number
+        maxFlow:
+          type: number
+        riskScore:
+          type: number
+        createdAt:
+          type: string
+        recentMaintenanceRecords:
+          type: array
+          items:
+            $ref: "#/components/schemas/MaintenanceRecord"
+        recentIncidents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Incident"
+        tribalNotes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TribalKnowledgeNote"
+      required: [id, tag, name, unitLocation, status, currentTemp, currentVibration, currentFlow, maxFlow, riskScore, createdAt]
+
+    MaintenanceRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        recordDate:
+          type: string
+        activity:
+          type: string
+        technician:
+          type: string
+      required: [id, assetId, recordDate, activity, technician]
+
+    WorkOrder:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        author:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, closed]
+        createdAt:
+          type: string
+      required: [id, assetId, author, description, status, createdAt]
+
+    Inspection:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        inspectionDate:
+          type: string
+        inspector:
+          type: string
+        result:
+          type: string
+          enum: [Pass, Fail]
+        notes:
+          type: string
+      required: [id, assetId, inspectionDate, inspector, result, notes]
+
+    Incident:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        description:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        occurredAt:
+          type: string
+      required: [id, assetId, description, severity, occurredAt]
+
+    # ─── Documents ─────────────────────────────────────────────────────────
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        docType:
+          type: string
+          enum: [PID, Manual, RegulationStandard, MaintenanceLog, WorkOrder]
+        ocrConfidence:
+          type: number
+        lastUpdated:
+          type: string
+        entityCount:
+          type: integer
+      required: [id, filename, docType, ocrConfidence, lastUpdated, entityCount]
+
+    DocumentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        filename:
+          type: string
+        docType:
+          type: string
+          enum: [PID, Manual, RegulationStandard, MaintenanceLog, WorkOrder]
+        ocrConfidence:
+          type: number
+        lastUpdated:
+          type: string
+        entityCount:
+          type: integer
+        rawText:
+          type: string
+        entities:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentEntity"
+      required: [id, filename, docType, ocrConfidence, lastUpdated, entityCount]
+
+    DocumentEntity:
+      type: object
+      properties:
+        id:
+          type: string
+        documentId:
+          type: string
+        entityType:
+          type: string
+          enum: [Equipment, Parameter, Regulation]
+        label:
+          type: string
+        bboxTop:
+          type: number
+        bboxLeft:
+          type: number
+        bboxW:
+          type: number
+        bboxH:
+          type: number
+        confidence:
+          type: number
+      required: [id, documentId, entityType, label, bboxTop, bboxLeft, bboxW, bboxH, confidence]
+
+    ExtractionResult:
+      type: object
+      properties:
+        documentId:
+          type: string
+        entitiesExtracted:
+          type: integer
+        reviewQueueCount:
+          type: integer
+        entities:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentEntity"
+      required: [documentId, entitiesExtracted, reviewQueueCount, entities]
+
+    # ─── Knowledge Graph ──────────────────────────────────────────────────
+    GraphNode:
+      type: object
+      properties:
+        id:
+          type: string
+        group:
+          type: string
+          enum: [equipment, document, regulation, history]
+        label:
+          type: string
+        positionTop:
+          type: number
+        positionLeft:
+          type: number
+        verified:
+          type: boolean
+      required: [id, group, label, positionTop, positionLeft, verified]
+
+    GraphEdge:
+      type: object
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        relationType:
+          type: string
+        verified:
+          type: boolean
+      required: [id, source, target, relationType, verified]
+
+    GraphData:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdge"
+      required: [nodes, edges]
+
+    GraphWeeklyPoint:
+      type: object
+      properties:
+        week:
+          type: string
+        nodes:
+          type: integer
+      required: [week, nodes]
+
+    GraphStats:
+      type: object
+      properties:
+        totalNodes:
+          type: integer
+        totalEdges:
+          type: integer
+        equipmentNodes:
+          type: integer
+        documentNodes:
+          type: integer
+        regulationNodes:
+          type: integer
+        historyNodes:
+          type: integer
+        weeklyGrowth:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphWeeklyPoint"
+      required: [totalNodes, totalEdges, equipmentNodes, documentNodes, regulationNodes, historyNodes, weeklyGrowth]
+
+    # ─── Chat ─────────────────────────────────────────────────────────────
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+        startedAt:
+          type: string
+        messageCount:
+          type: integer
+      required: [id, startedAt, messageCount]
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        agentUsed:
+          type: ["string", "null"]
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Citation"
+        createdAt:
+          type: string
+      required: [id, conversationId, role, content, createdAt]
+
+    Citation:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        documentId:
+          type: string
+        snippet:
+          type: ["string", "null"]
+      required: [id, label, documentId]
+
+    SendMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+      required: [content]
+
+    ChatResponse:
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/ChatMessage"
+        agentTrace:
+          $ref: "#/components/schemas/AgentTraceLog"
+      required: [message]
+
+    BenchmarkQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+        question:
+          type: string
+        category:
+          type: string
+      required: [id, question, category]
+
+    AgentTraceLog:
+      type: object
+      properties:
+        id:
+          type: string
+        agentName:
+          type: string
+        inputSummary:
+          type: string
+        outputSummary:
+          type: string
+        latencyMs:
+          type: integer
+        confidence:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+      required: [id, agentName, inputSummary, outputSummary, latencyMs, createdAt]
+
+    # ─── RCA ──────────────────────────────────────────────────────────────
+    FiveWhysStep:
+      type: object
+      properties:
+        level:
+          type: integer
+        why:
+          type: string
+        answer:
+          type: string
+      required: [level, why, answer]
+
+    RcaRiskPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        score:
+          type: number
+      required: [date, score]
+
+    FishboneCategories:
+      type: object
+      properties:
+        People:
+          type: array
+          items:
+            type: string
+        Process:
+          type: array
+          items:
+            type: string
+        Equipment:
+          type: array
+          items:
+            type: string
+        Environment:
+          type: array
+          items:
+            type: string
+      required: [People, Process, Equipment, Environment]
+
+    RcaReport:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        assetTag:
+          type: string
+        riskScore:
+          type: number
+        riskTrend:
+          type: string
+          enum: [improving, stable, worsening]
+        forecastText:
+          type: string
+        fiveWhys:
+          type: array
+          items:
+            $ref: "#/components/schemas/FiveWhysStep"
+        fishbone:
+          $ref: "#/components/schemas/FishboneCategories"
+        riskTrendData:
+          type: array
+          items:
+            $ref: "#/components/schemas/RcaRiskPoint"
+        generatedAt:
+          type: string
+      required: [id, assetId, assetTag, riskScore, riskTrend, forecastText, fiveWhys, fishbone, riskTrendData, generatedAt]
+
+    # ─── Compliance ───────────────────────────────────────────────────────
+    ComplianceCheck:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        assetTag:
+          type: string
+        assetName:
+          type: string
+        regulationCode:
+          type: string
+        regulationClause:
+          type: string
+        thresholdParam:
+          type: string
+        thresholdValue:
+          type: number
+        currentValue:
+          type: number
+        status:
+          type: string
+          enum: [Pass, Gap]
+        gapJustification:
+          type: ["string", "null"]
+        evaluatedAt:
+          type: string
+      required: [id, assetId, assetTag, assetName, regulationCode, regulationClause, thresholdParam, thresholdValue, currentValue, status, evaluatedAt]
+
+    ComplianceSummary:
+      type: object
+      properties:
+        totalChecks:
+          type: integer
+        passCount:
+          type: integer
+        gapCount:
+          type: integer
+        criticalGaps:
+          type: integer
+        lastRunAt:
+          type: string
+      required: [totalChecks, passCount, gapCount, criticalGaps, lastRunAt]
+
+    EvidencePackage:
+      type: object
+      properties:
+        checkId:
+          type: string
+        assetTag:
+          type: string
+        regulationCode:
+          type: string
+        clause:
+          type: string
+        plantCondition:
+          type: string
+        gapJustification:
+          type: string
+        linkedWorkOrderId:
+          type: ["string", "null"]
+        exportedAt:
+          type: string
+        packageJsonStr:
+          type: string
+      required: [checkId, assetTag, regulationCode, clause, plantCondition, gapJustification, exportedAt, packageJsonStr]
+
+    ComplianceRunResult:
+      type: object
+      properties:
+        checksRun:
+          type: integer
+        newGaps:
+          type: integer
+        resolved:
+          type: integer
+      required: [checksRun, newGaps, resolved]
+
+    # ─── Tribal Knowledge ─────────────────────────────────────────────────
+    TribalKnowledgeNote:
+      type: object
+      properties:
+        id:
+          type: string
+        assetId:
+          type: string
+        assetTag:
+          type: string
+        author:
+          type: string
+        noteText:
+          type: string
+        autoLinkedEntities:
+          type: array
+          items:
+            type: string
+        graphNodeId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, assetId, assetTag, author, noteText, autoLinkedEntities, createdAt]
+
+    TribalKnowledgeInput:
+      type: object
+      properties:
+        assetId:
+          type: string
+        author:
+          type: string
+        noteText:
+          type: string
+      required: [assetId, author, noteText]
+
+    # ─── Notifications ────────────────────────────────────────────────────
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [compliance_gap, risk_alert, extraction_review]
+        message:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, type, message, read, createdAt]
