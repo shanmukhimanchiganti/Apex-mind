@@ -1,0 +1,932 @@
+# APP OVERVIEW
+
+**App Name:** APEX-Mind — Asset Performance & Engineering Knowledge Mind
+
+**Tagline:** The Deterministic Asset Brain That Never Retires.
+
+**Problem Being Solved**
+Heavy-asset industrial plants (refineries, hydrocrackers, petrochemical units) store their operating knowledge across 7–12 disconnected silos: engineering P&IDs, OEM manuals, handwritten shift logs, work order systems, and OISD/PESO/Factories Act regulation texts. Engineers lose roughly 35% of productive time simply hunting across these silos to answer a single operational question ("Is this pump allowed to run at this temperature?"). Worse, roughly 25% of the senior workforce that holds the undocumented "tribal knowledge" connecting these silos together is approaching retirement in the next five years, and that judgment leaves the plant permanently once they walk out the door.
+
+**Why Existing Solutions Are Insufficient**
+Generic enterprise search tools and document chatbots (SharePoint search, ordinary RAG-over-PDF chatbots) treat every file as an isolated blob of text. They can retrieve a paragraph, but they cannot answer questions that require *fusing* an engineering drawing coordinate, a regulatory clause, a maintenance history trend, and a compliance deadline into one deterministic, citation-backed answer. They also hallucinate numbers, which is unacceptable in a safety-critical hydrocarbon environment where a wrong vibration threshold can mean an explosion. None of them capture the informal knowledge a senior technician has in their head, and none of them proactively predict failures or compliance violations before they happen.
+
+**Target Users**
+- Field Maintenance Technicians (mobile-first, voice-driven, low bandwidth)
+- Plant Reliability Engineers (root cause analysis, predictive maintenance)
+- HSE Compliance Auditors (regulatory gap detection, audit evidence generation)
+- Plant Managers / Reliability Leads (portfolio-level risk visibility)
+
+**Unique Value Proposition**
+APEX-Mind is not a chatbot bolted onto a PDF store. It is a **multi-agent Asset Brain** that ingests every silo type through a purpose-built extraction pipeline, fuses the extracted entities into a live **Industrial Knowledge Graph**, and exposes that graph through five specialized AI agents that each own a distinct business outcome: ingestion, retrieval-with-citation, root cause analysis, compliance gap detection, and tribal knowledge preservation. Every answer is deterministic and traceable to an exact document, page, and grid coordinate — zero hallucination by design, because the LLM is only allowed to phrase answers using facts already resolved from the graph, never invent them.
+
+**Innovation Highlights**
+- Knowledge-graph-grounded RAG instead of naive vector-only RAG — the LLM answers using verified graph facts with mandatory inline citations, not free-floating retrieved chunks.
+- A visible, explainable "reasoning trail" for every AI answer (which agent ran, which nodes it touched, which document/page evidenced each claim).
+- Predictive Risk Scoring that turns static asset data into a forward-looking uptime forecast, visualized as a "digital twin" style live status board.
+- Human-in-the-loop tribal knowledge capture that writes directly back into the knowledge graph as first-class nodes — the system literally gets smarter every time a senior engineer uses it, which is the actual antidote to the retirement cliff.
+- Multi-agent orchestration (not a single mega-prompt) — a visible Orchestrator Agent routes each user request to the correct specialist agent, which judges recognize as a materially harder and more "production-grade" architecture than a single LLM call.
+
+**Business Impact**
+- Cuts cross-silo search time (currently ~35% of an engineer's day) toward near-zero for grounded questions.
+- Converts undocumented tribal knowledge into a durable, queryable, compounding institutional asset.
+- Reduces compliance exposure by continuously scanning live asset states against regulatory clauses instead of relying on periodic manual audits.
+- Shifts maintenance from reactive/calendar-based to predictive, reducing unplanned downtime and safety incidents.
+
+**Why Judges Will Find It Innovative**
+Judges see dozens of "upload a PDF, ask a question" RAG chatbots every hackathon season. APEX-Mind visibly demonstrates: (1) a real knowledge graph with explainable, clickable relationship edges, not a black-box vector index; (2) multiple cooperating agents with distinct responsibilities rather than one prompt wearing different hats; (3) a compliance and predictive-risk layer that produces measurable business KPIs, not just conversational answers; and (4) a human-in-the-loop mechanism that turns the tool into a growing institutional memory rather than a static lookup system. It reads as a fundable enterprise SaaS product, not a weekend demo.
+
+---
+
+# CORE FEATURES (MVP)
+
+### Feature 1 — Multimodal Document Ingestion Pipeline
+
+**Purpose:** Convert heterogeneous, messy industrial source material (drawings, scans, manuals, regulation text) into structured, queryable entities.
+
+**User Flow:** User opens the Ingestion Sandbox → selects a document from the pre-loaded bank or uploads a new one → system runs OCR + entity extraction → user watches bounding boxes populate over the document in real time → extracted entities are automatically written into the knowledge graph and become searchable everywhere else in the app.
+
+**Inputs:** PDF/image documents (P&ID drawings, scanned handwritten logs, OEM manuals, regulation texts), optionally camera-captured photos from a mobile technician.
+
+**Outputs:** Structured entity list (Equipment Tags, Process Parameters, Regulation Clauses), bounding-box coordinates for UI highlighting, a document record with extraction confidence score, and new/updated knowledge graph nodes.
+
+**AI Used:** PaddleOCR / Tesseract for text and handwriting recognition, a Gemini-powered Named Entity Extraction agent constrained by a strict JSON schema (tag pattern regex, parameter units, clause identifiers) to guarantee deterministic structured output.
+
+**Why It Matters:** This is the foundation layer — every downstream feature (graph, copilot, RCA, compliance) is only as trustworthy as the extraction step. Making extraction visible and auditable (the bounding boxes) builds judge and user trust that the system isn't hallucinating entities.
+
+### Feature 2 — Industrial Knowledge Graph Explorer
+
+**Purpose:** Give every asset a single, browsable "digital file" that shows every document, regulation, work order, and human annotation connected to it.
+
+**User Flow:** User opens the Graph page → filters by node type (Equipment / Documents / Regulations / History) → clicks an asset node → connected nodes light up and an info panel opens with live parameter readouts, linked documents, and a "Verify Node Relation" action.
+
+**Inputs:** Selected node ID, active filters.
+
+**Outputs:** A rendered force-style graph (React Flow), a contextual info panel, a verification audit trail.
+
+**AI Used:** A Graph Builder Agent that resolves entity co-occurrence and explicit references (e.g., a work order mentioning a tag) into graph edges using NetworkX, plus an LLM-assisted relationship classifier that labels edge types (e.g., "governed_by", "documented_in", "reported_against").
+
+**Why It Matters:** This turns opaque document storage into an explainable, navigable map of plant knowledge — the single most "wow" visual artifact in the demo.
+
+### Feature 3 — Field Copilot (Deterministic Citation RAG)
+
+**Purpose:** Let any technician ask a natural-language operational question and receive an answer with mandatory, clickable citations back to the source evidence.
+
+**User Flow:** User types or voice-dictates a question → Orchestrator Agent routes it to the Copilot Agent → Copilot Agent queries the knowledge graph + vector store for grounding facts → LLM composes an answer strictly from those facts, each claim wrapped in a citation chip → user clicks a citation → the exact source document opens on the right with the referenced region highlighted.
+
+**Inputs:** Free-text or voice query (English / Hindi / Hinglish).
+
+**Outputs:** Cited natural-language answer, source document preview, confidence indicator.
+
+**AI Used:** LangChain retrieval chain over ChromaDB embeddings, Gemini for answer composition under a "cite-or-refuse" system prompt, Gemini/Whisper-style speech-to-text simulation for the voice button.
+
+**Why It Matters:** Solves the core "35% time waste" problem directly and demonstrates zero-hallucination behavior live in front of judges.
+
+### Feature 4 — Root Cause Analysis (RCA) & Predictive Uptime Agent
+
+**Purpose:** Automatically produce a structured, evidence-backed RCA report for any flagged asset and forecast near-term failure risk.
+
+**User Flow:** User selects an asset in the Copilot page's RCA tab → RCA Agent pulls the asset's parameter history, linked work orders, and OEM tolerances from the graph → generates a 5-Whys chain and Fishbone categorization → Predictive Risk Agent scores the failure probability and renders a plain-language forecast.
+
+**Inputs:** Asset tag, its current parameter readings, linked work order text, OEM tolerance values.
+
+**Outputs:** Structured RCA report (5-Whys + Fishbone), a Risk Score (0–100) with trend direction, a recommended action.
+
+**AI Used:** A reasoning-chain LLM prompt constrained to only use retrieved facts, plus a lightweight rules/gradient-trend model (vibration/temperature slope vs. OEM/regulatory thresholds) for the risk score, so the number is explainable rather than an opaque ML black box.
+
+**Why It Matters:** Moves the product from "answers questions" to "prevents failures," which is the commercial value proposition reliability engineers actually pay for.
+
+### Feature 5 — HSE Compliance Gap Detection Center
+
+**Purpose:** Continuously compare live asset operating states against regulatory clauses (OISD, PESO, Factories Act) and flag violations automatically.
+
+**User Flow:** User opens Audit Center → sees a live table of Regulation × Plant Condition × Status → clicks "Export Evidence" on any Gap row → system compiles the governing clause, the asset reading, and the linked work order into a downloadable Audit Evidence Package.
+
+**Inputs:** Asset parameter states, regulation clause thresholds, last-inspection timestamps.
+
+**Outputs:** Pass/Gap status table, gap distribution chart, exportable evidence package (PDF/JSON).
+
+**AI Used:** A Compliance Agent that performs structured threshold comparison (deterministic, not LLM-guessed) and uses the LLM only to write the human-readable justification paragraph for each gap, citing the clause.
+
+**Why It Matters:** Regulatory exposure is a boardroom-level risk metric; automating gap detection is a concrete, quantifiable ROI story for judges.
+
+### Feature 6 — Tribal Knowledge Capture (Human-in-the-Loop)
+
+**Purpose:** Let senior engineers annotate any asset with field judgment that no document captures, and have it become a permanent, queryable part of the graph.
+
+**User Flow:** User selects an asset node → writes a free-text insight → clicks "Save to Graph" → a new History-type node is created and edge-linked to the asset → the note immediately appears in the Dashboard activity feed and becomes retrievable by the Copilot Agent for future questions.
+
+**Inputs:** Free-text note, author, asset tag.
+
+**Outputs:** New graph node + edge, activity feed entry, future citation source for the Copilot.
+
+**AI Used:** The note is embedded and indexed into ChromaDB immediately so it participates in retrieval like any formal document — the Tribal Knowledge Agent is responsible for tagging it with the correct entity references automatically (auto-linking any tag/regulation mentioned in the note text).
+
+**Why It Matters:** This is the direct, demonstrable answer to the "25% retirement cliff" problem statement — the system visibly converts a person's fleeting comment into permanent institutional memory in real time.
+
+---
+
+# ADVANCED FEATURES (Judge-Wow Features)
+
+1. **Multi-Agent Orchestration Layer** — A visible "Agent Trace" panel shows which of the six agents (Orchestrator, Extraction, Graph Builder, Copilot/RAG, RCA/Risk, Compliance, Tribal Knowledge) handled each user action, with latency and confidence per step. This alone differentiates the app from single-prompt chatbots.
+
+2. **Explainable AI Citation Engine** — Every LLM output is post-processed to verify each cited claim actually matches a retrieved graph fact before being shown; unverifiable claims are auto-stripped and flagged, so the UI can display a "100% grounded" badge.
+
+3. **Predictive Risk Scoring & Timeline Intelligence** — A rolling 30-day forecast per asset (vibration/temperature slope extrapolation) rendered as a mini digital-twin timeline, showing "Safe → Watch → Critical" transition points with the date they're projected to occur.
+
+4. **Digital Twin Status Board** — A live "plant map" view where each asset is a pulsing status node (green/amber/red) that mirrors its real-time simulated parameter feed, giving judges an at-a-glance operational command-center feel.
+
+5. **Smart Alerting & Event-Driven Automation** — When a simulated sensor reading crosses a regulatory or OEM threshold, the system auto-generates a Notification, auto-opens a draft Work Order, and auto-flags the relevant Compliance row — demonstrating event-driven automation rather than passive dashboards.
+
+6. **Automated Audit Evidence Generation** — One click compiles a defensible, exportable compliance package (clause text + live reading + timestamp + linked history), something real HSE auditors would actually pay for.
+
+7. **Knowledge Graph Growth Analytics** — A small analytics widget tracking "graph density growth over time" — literally graphing how much tribal knowledge has been captured week over week, proving the retirement-cliff mitigation with data instead of a claim.
+
+8. **Voice-First Multilingual Field Interface** — Hindi/Hinglish/English voice input for technicians in the field, reducing typing burden and demonstrating accessibility-driven design thinking.
+
+9. **Confidence-Weighted Extraction Review Queue** — Any OCR/entity extraction below a confidence threshold is routed to a "Needs Human Review" queue, tying Feature 1 and Feature 6 together into a continuous-improvement loop.
+
+---
+
+# COMPLETE USER FLOW
+
+1. **Login** — User authenticates (role-based: Technician, Reliability Engineer, HSE Auditor, Admin) and lands on the **Dashboard Hub**, seeing plant uptime, ingested document count, registered assets, open compliance gaps, and the live tribal knowledge activity feed.
+2. **Ingestion** — User navigates to the **Ingestion Sandbox**, selects a pre-loaded or uploaded document, watches the Extraction Agent populate bounding boxes and a structured entity list, and confirms the extraction (or corrects it, triggering the review queue).
+3. **Graph Exploration** — User moves to the **Knowledge Graph Brain**, filters to "Equipment," clicks `21-P-101B`, and watches its edges branch to its P&ID location, OEM manual page, work order history, and governing regulation — all in one explainable view.
+4. **Field Copilot Query** — User switches to **Field Copilot**, asks (by voice or text) "What is the maintenance safety protocol for 21-P-101B under OISD standards?" and receives a fully cited answer; clicking a citation opens the exact regulation clause on the right panel.
+5. **RCA & Risk Forecast** — Still in Copilot, user switches to the **RCA tab**, selects the same asset, and receives a structured 5-Whys/Fishbone report plus a predictive risk score and forecasted failure window.
+6. **Compliance Audit** — User opens the **HSE Audit Center**, sees the same asset flagged as a "Gap" against OISD-STD-189, and exports an Audit Evidence Package with one click.
+7. **Tribal Knowledge Capture** — User returns to the **Knowledge Graph**, adds a field insight to the asset node ("elastomer rings degrade faster above 165°C"), clicks Save to Graph, and immediately sees it appear on the Dashboard activity feed and become citable in a follow-up Copilot question.
+8. **Loop Closure** — User asks the Copilot a new question referencing the just-added note; the answer now cites the tribal knowledge entry alongside formal documents, closing the loop and proving the system compounds knowledge over time.
+
+---
+
+# PAGES
+
+### 1. Dashboard Hub
+- **Purpose:** Command-center overview of plant health, ingestion volume, and knowledge growth.
+- **UI Components:** KPI cards (Uptime %, Documents Ingested, Registered Tags, Active Compliance Gaps), Uptime trend area chart (Recharts), Asset Health list with status pills, Tribal Knowledge activity feed, Compliance snapshot card.
+- **Buttons:** "Review Audit Center," per-asset "View in Graph."
+- **Cards:** KPI cards, Compliance Snapshot card, Activity Feed card.
+- **Tables:** none (summary only).
+- **Graphs/Charts:** Uptime AreaChart.
+- **AI Outputs:** none directly (aggregation layer); links into AI-generated content elsewhere.
+- **Navigation:** Persistent left sidebar to all five pages.
+
+### 2. Universal Ingestion Sandbox
+- **Purpose:** Demonstrate multimodal extraction across document types.
+- **UI Components:** Document bank list (left), high-fidelity document viewer with toggleable bounding-box overlay (right), extraction legend, entity chip list, confidence indicator, "Send to Review Queue" action for low-confidence extractions.
+- **Buttons:** Extraction View toggle, document selector buttons, Upload New Document.
+- **Cards:** Document bank card, viewer card, legend card.
+- **Tables:** Extracted entity table (Tag / Type / Confidence).
+- **AI Outputs:** Bounding boxes + entity chips (Extraction Agent).
+- **Navigation:** Sidebar; deep-link target from Copilot citation clicks ("Open in Sandbox").
+
+### 3. Knowledge Graph Brain
+- **Purpose:** Explorable, explainable map of all plant knowledge.
+- **UI Components:** Full-canvas node graph (React Flow / flex-node layout), filter chips (Equipment/Documents/Regulations/History), node info panel, "Verify Node Relation" button, Tribal Knowledge capture textarea + "Save to Graph."
+- **Buttons:** Filter toggles, node select, Verify Relation, Save to Graph.
+- **Cards:** Info panel card.
+- **Graphs:** The node/edge canvas itself; a small "Graph Density Over Time" sparkline.
+- **AI Outputs:** Edge relationship labels (Graph Builder Agent), auto-linked entities in new tribal notes.
+- **Navigation:** Sidebar; receives deep links from Dashboard "View in Graph."
+
+### 4. Field Copilot (Chat RAG & RCA)
+- **Purpose:** Deterministic-citation Q&A plus automated RCA/risk forecasting.
+- **UI Components:** Chat stream, canned benchmark question chips, voice-simulation mic button, source document panel (right), tab switch to RCA view, RCA 5-Whys/Fishbone cards, Risk Score card.
+- **Buttons:** Send, Mic (voice), tab switch (Ask Copilot / RCA Analysis), asset selector chips (RCA), "Open in Sandbox."
+- **Cards:** Message bubbles, RCA report cards, Risk forecast card.
+- **Graphs:** Risk trend mini-chart.
+- **AI Outputs:** Cited chat answers, RCA report, risk score/forecast.
+- **Navigation:** Sidebar; citations open documents in-panel or deep-link to Sandbox.
+
+### 5. HSE Audit & Compliance Center
+- **Purpose:** Live regulatory gap detection and evidence export.
+- **UI Components:** Compliance table (Regulation / Plant Condition / Status / Evidence action), Gap Distribution pie chart, per-row Export Evidence button with generating/ready states.
+- **Buttons:** Export Evidence (per row), filter by status.
+- **Cards:** Gap distribution card.
+- **Tables:** Main compliance table.
+- **Graphs:** Pie chart of Pass vs. Gap.
+- **AI Outputs:** Auto-generated gap justification text, evidence package compilation.
+- **Navigation:** Sidebar; linked from Dashboard Compliance Snapshot.
+
+### 6. (Optional Admin) Review Queue & Settings
+- **Purpose:** Manage low-confidence extractions and user roles.
+- **UI Components:** Review queue table, role management, API key status indicators.
+- **Navigation:** Sidebar (admin-only, collapsible).
+
+---
+
+# UI / UX DESIGN
+
+**Color Palette (Industrial Cyberpunk):**
+- Background: `#0f172a` (primary), `#1e293b` (surface/cards)
+- Accent / primary action: `#2563eb` (deep blue)
+- Warning: `#d97706` (safety amber)
+- Success / Pass: `#10b981` (cyber emerald)
+- Critical / Gap: `#ef4444` (signal crimson)
+- Text: `#f1f5f9` primary, `#94a3b8` secondary, `#64748b` muted
+
+**Typography:** Inter (or system sans-serif) for all UI text; monospace (JetBrains Mono / system mono) exclusively for equipment tags, document IDs, and clause numbers, reinforcing the "engineering data" feel.
+
+**Spacing:** 4/8px base spacing scale, generous 24px card padding, 16px gaps between grid cards, consistent 1px hairline borders at 40–60% opacity for a "subtle etched" industrial look.
+
+**Icons:** Lucide-React throughout — outline style, 16–20px in tables/lists, 24px in headers, colored to match semantic state (blue for equipment, amber for regulation, emerald for pass/history, red for critical).
+
+**Charts:** Recharts (AreaChart for uptime, PieChart for compliance distribution, small BarChart/sparkline for risk trend and graph-density growth) — all charts themed to the dark palette with semi-transparent gradient fills.
+
+**Animations:** Subtle pulse on live/active graph nodes, smooth 150–250ms transitions on hover/selection states, a brief "typing" delay before Copilot answers appear, progress/spinner states for extraction and evidence-package generation.
+
+**Responsive Behaviour:** Sidebar collapses to icon-only rail below 1024px and can be manually toggled to simulate a field-tablet mode; Copilot and Ingestion pages stack vertically on narrow viewports.
+
+**Dark Mode:** Native and default — the entire palette above is dark-mode-first; no separate light theme is required for the MVP.
+
+**Loading States:** Skeleton shimmer for KPI cards and tables on first load; inline spinner text ("Generating…", "Extracting entities…") for agent actions.
+
+**Empty States:** Friendly, action-oriented copy (e.g., "No documents ingested yet — select one from the bank to begin") rather than blank tables.
+
+**Micro-interactions:** Hover-elevate on cards, ring-highlight on selected graph node, citation buttons underline-on-hover, toast confirmation on "Save to Graph" and "Evidence Package Ready."
+
+**Professional SaaS Appearance:** Consistent card system, crisp horizontal divider rules under every section header, status pills instead of raw text, and a persistent breadcrumb-style page header (icon + title + subtitle) on every screen.
+
+---
+
+# SYSTEM ARCHITECTURE
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                         CLIENT (React + Vite)                       │
+│  Dashboard | Ingestion | Knowledge Graph | Copilot | Audit Center    │
+│  Tailwind + shadcn/ui · Recharts · React Flow · WebSocket client     │
+└───────────────────────────────┬───────────────────────────────────┘
+                                 │ REST + WebSocket (JSON)
+┌───────────────────────────────▼───────────────────────────────────┐
+│                     BACKEND API (FastAPI, Python)                  │
+│  Auth (JWT) │ Documents │ Assets │ Graph │ Chat │ Compliance │ RCA  │
+└───┬───────────┬───────────────┬───────────────┬────────────────┬──┘
+    │           │               │               │                │
+    ▼           ▼               ▼               ▼                ▼
+┌────────┐ ┌───────────┐ ┌───────────────┐ ┌─────────────┐ ┌────────────┐
+│ OCR    │ │ Entity     │ │ Embedding     │ │ Knowledge    │ │ LLM Layer  │
+│ Pipeline│ │ Extraction │ │ Pipeline      │ │ Graph Engine │ │ (Gemini)   │
+│(PaddleOCR)│(Gemini JSON)│ (Sentence-Trfm)│ │ (NetworkX)   │ │ + LangChain│
+└───┬────┘ └─────┬─────┘ └───────┬───────┘ └──────┬───────┘ └─────┬──────┘
+    │            │               │                │                │
+    ▼            ▼               ▼                ▼                ▼
+┌─────────────────────────┐ ┌───────────────┐ ┌────────────────────────┐
+│  PostgreSQL / SQLite     │ │ ChromaDB       │ │  Multi-Agent Orchestrator│
+│  (relational data:       │ │ (vector store: │ │  Router → 6 specialist   │
+│  users, assets, docs,    │ │ chunks + tribal │ │  agents (see AI AGENTS)  │
+│  work orders, compliance,│ │ notes embeddings)│ └────────────────────────┘
+│  notifications, agent    │ └───────────────┘
+│  trace logs)             │
+└─────────────────────────┘
+                                 │
+                                 ▼
+                     ┌───────────────────────┐
+                     │ File Storage (local /  │
+                     │ S3-compatible bucket)  │
+                     │ raw PDFs, images       │
+                     └───────────────────────┘
+
+Deployment: Replit (Nix + Uvicorn/FastAPI backend, Vite build served
+statically or via Replit's web server), environment secrets for
+GEMINI_API_KEY, JWT_SECRET, DATABASE_URL stored in Replit Secrets.
+```
+
+**Frontend:** React + Vite + Tailwind + shadcn/ui component primitives, React Flow for the knowledge graph canvas, Recharts for all charts, a lightweight WebSocket client for live notification/alert pushes.
+
+**Backend:** FastAPI (Python), organized into routers per domain (auth, documents, assets, graph, chat, compliance, rca, notifications), Pydantic schemas shared with the DB models.
+
+**Database:** PostgreSQL in production / SQLite for the hackathon prototype (same schema, swappable via `DATABASE_URL`), SQLAlchemy ORM.
+
+**Authentication:** JWT-based auth with role claims (`technician`, `engineer`, `auditor`, `admin`); passwords hashed with bcrypt; simple email+password login form for the demo, seeded demo accounts per role.
+
+**Vector Database:** ChromaDB (local, embedded) storing chunk embeddings for every ingested document plus every tribal knowledge note, namespaced by asset tag for fast filtered retrieval.
+
+**Knowledge Graph:** NetworkX in-memory graph rebuilt from the relational `graph_nodes`/`graph_edges` tables on each mutation, serialized to the frontend as JSON for React Flow rendering.
+
+**OCR Pipeline:** PaddleOCR (or Tesseract fallback) for scanned/handwritten documents; native PDF text extraction (PyMuPDF) for digital-native PDFs like regulation texts.
+
+**Embedding Pipeline:** Sentence-Transformers (`all-MiniLM-L6-v2`) for fast local embeddings, or Gemini's embedding endpoint if API quota allows; chunked at ~400 tokens with 50-token overlap.
+
+**LLM Layer:** Google Gemini API (`gemini-1.5-flash` for speed/cost, escalatable to `gemini-1.5-pro` for RCA depth) orchestrated via LangChain chains with strict JSON-mode system prompts for extraction and a "cite-or-refuse" system prompt for the Copilot.
+
+**AI Agents:** Six specialist agents behind a single Orchestrator (see AI AGENTS section) implemented as LangChain `Runnable` chains or simple Python classes with a shared `AgentContext` object.
+
+**Storage:** Local filesystem (`/uploads`) for the hackathon prototype, structured to be swappable for S3/Cloud Storage in production.
+
+**Deployment:** Single Replit project — FastAPI served via Uvicorn on one port, Vite dev/build served on another (or proxied through the same origin in production build), `.replit` and `replit.nix` configured to install Python + Node toolchains together, Replit Secrets for all API keys.
+
+---
+
+# DATABASE DESIGN
+
+**users**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| name | text | |
+| email | text unique | |
+| password_hash | text | |
+| role | enum(technician, engineer, auditor, admin) | |
+| created_at | timestamp | |
+
+**assets**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| tag | text unique, indexed | e.g. `21-P-101B` |
+| name | text | |
+| unit_location | text | |
+| status | enum(Normal, Warning, Critical) | |
+| current_temp | numeric | |
+| current_vibration | numeric | |
+| current_flow | numeric | |
+| max_flow | numeric | |
+| created_at | timestamp | |
+
+**documents**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| filename | text | |
+| doc_type | enum(PID, Manual, RegulationStandard, MaintenanceLog, WorkOrder) | |
+| storage_path | text | |
+| ocr_confidence | numeric | |
+| uploaded_by | UUID FK → users.id | |
+| last_updated | timestamp | |
+
+**document_entities**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| document_id | UUID FK → documents.id, indexed | |
+| entity_type | enum(Equipment, Parameter, Regulation) | |
+| label | text | |
+| bbox_top | numeric | percent position |
+| bbox_left | numeric | |
+| bbox_w | numeric | |
+| bbox_h | numeric | |
+| confidence | numeric | |
+
+**document_chunks**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| document_id | UUID FK → documents.id, indexed | |
+| chunk_text | text | |
+| embedding_vector_id | text | pointer into ChromaDB collection |
+
+**graph_nodes**
+| Column | Type | Notes |
+|---|---|---|
+| id | text PK | e.g. `21-P-101B`, `OISD-STD-189` |
+| group | enum(equipment, document, regulation, history) | |
+| label | text | |
+| position_top | numeric | layout hint |
+| position_left | numeric | |
+
+**graph_edges**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| source_node_id | text FK → graph_nodes.id, indexed | |
+| target_node_id | text FK → graph_nodes.id, indexed | |
+| relation_type | text | e.g. `governed_by`, `documented_in` |
+| verified | boolean default false | |
+| verified_by | UUID FK → users.id, nullable | |
+
+**work_orders**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| author | text | |
+| description | text | |
+| status | enum(open, closed) | |
+| created_at | timestamp | |
+
+**maintenance_records**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| record_date | date | |
+| activity | text | |
+| technician | text | |
+
+**inspections**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| inspection_date | date | |
+| inspector | text | |
+| result | enum(Pass, Fail) | |
+| notes | text | |
+
+**compliance_regulations**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| code | text unique | e.g. `OISD-STD-189` |
+| clause | text | |
+| threshold_param | text | e.g. `temp`, `vibration` |
+| threshold_value | numeric | |
+| interval_days | integer, nullable | |
+| governing_body | text | |
+
+**compliance_checks**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| regulation_id | UUID FK → compliance_regulations.id, indexed | |
+| status | enum(Pass, Gap) | |
+| evaluated_at | timestamp | |
+| evidence_package_path | text, nullable | |
+
+**incidents**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| description | text | |
+| severity | enum(low, medium, high, critical) | |
+| occurred_at | timestamp | |
+
+**tribal_knowledge_notes**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| author_id | UUID FK → users.id | |
+| note_text | text | |
+| embedding_vector_id | text | |
+| created_at | timestamp | |
+
+**conversations**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| user_id | UUID FK → users.id, indexed | |
+| started_at | timestamp | |
+
+**conversation_messages**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| conversation_id | UUID FK → conversations.id, indexed | |
+| role | enum(user, assistant) | |
+| content | text | |
+| agent_used | text, nullable | |
+| created_at | timestamp | |
+
+**citations**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| message_id | UUID FK → conversation_messages.id, indexed | |
+| document_id | UUID FK → documents.id | |
+| label | text | display text, e.g. `OISD-STD-189 [Clause 4.2.1]` |
+
+**rca_reports**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| asset_id | UUID FK → assets.id, indexed | |
+| five_whys_json | jsonb | |
+| fishbone_json | jsonb | |
+| risk_score | numeric | |
+| forecast_text | text | |
+| generated_at | timestamp | |
+
+**notifications**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| user_id | UUID FK → users.id, indexed, nullable (null = broadcast) | |
+| type | enum(compliance_gap, risk_alert, extraction_review) | |
+| message | text | |
+| read | boolean default false | |
+| created_at | timestamp | |
+
+**agent_trace_logs**
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| conversation_id | UUID FK → conversations.id, nullable | |
+| agent_name | text | |
+| input_summary | text | |
+| output_summary | text | |
+| latency_ms | integer | |
+| created_at | timestamp | |
+
+Indexes are placed on every foreign key column plus `assets.tag`, `compliance_regulations.code`, and `graph_edges.(source_node_id, target_node_id)` for graph traversal performance.
+
+---
+
+# AI PIPELINE
+
+**Step 1 — Document Upload:** User selects/uploads a file; backend stores it in `/uploads`, creates a `documents` row with status `processing`.
+
+**Step 2 — OCR:** PaddleOCR/PyMuPDF extracts raw text (and, for scans, handwriting-recognized text) plus layout bounding boxes; result cached as `raw_ocr_text` and box coordinates.
+
+**Step 3 — Entity Extraction:** Gemini is prompted in strict JSON mode with the OCR text and a schema (`entity_type`, `label`, `confidence`) to extract Equipment Tags (regex-validated pattern like `\d{2}-[A-Z]-\d{3}[A-Z]?`), Process Parameters (value + unit), and Regulation references (clause codes). Low-confidence extractions (<0.6) are queued to the Review Queue instead of auto-committed.
+
+**Step 4 — Chunking:** Extracted/OCR text is split into ~400-token chunks with 50-token overlap, tagged with the source document ID and any entities found within that chunk's span.
+
+**Step 5 — Embeddings:** Each chunk (and every tribal knowledge note) is embedded via Sentence-Transformers and upserted into ChromaDB, namespaced by asset tag when a tag is present in the chunk.
+
+**Step 6 — Vector Database:** ChromaDB serves top-k similarity search filtered by asset/document-type metadata, used by the Copilot Agent as the retrieval layer.
+
+**Step 7 — Knowledge Graph:** The Graph Builder Agent converts every extracted entity into a `graph_nodes` row (if new) and creates `graph_edges` between the document node and each entity node, plus derived edges (e.g., asset → regulation when a regulation entity co-occurs with an equipment tag in the same chunk). NetworkX rebuilds the in-memory graph on each commit for traversal queries (shortest path, neighbor lookup).
+
+**Step 8 — LLM (Answer Composition):** For a user query, the Orchestrator retrieves (a) top-k vector chunks and (b) the graph neighborhood of any entity mentioned in the query, merges both into a single "grounding context," and passes it to Gemini under a system prompt that forbids stating any fact not present in the grounding context and requires every sentence containing a number or regulation reference to carry an inline citation tag.
+
+**Step 9 — Response Generation:** The raw LLM response is parsed for citation tags; each tag is validated against the actual grounding context (does the cited document really contain that fact?); unverifiable citations are stripped and the sentence is flagged, guaranteeing the "zero hallucination" claim is enforced in code, not just prompted for.
+
+**Step 10 — Recommendations:** The Compliance Agent and RCA/Risk Agent run on a schedule (and on-demand) over the same graph + relational data to produce Pass/Gap flags and risk scores, which surface as Dashboard KPIs, Audit Center rows, and Notifications — closing the loop from raw document to proactive business recommendation.
+
+---
+
+# AI AGENTS
+
+**1. Orchestrator Agent**
+- *Responsibilities:* Classify incoming user intent (ingestion review, graph query, copilot question, RCA request, compliance check, tribal note) and route to the correct specialist agent; assemble final response envelope with agent-trace metadata.
+- *Inputs:* Raw user action/query, current page context, user role.
+- *Outputs:* Routed sub-agent result + trace log entry.
+- *Workflow:* Lightweight intent classifier (few-shot Gemini prompt or simple keyword/route rules for the hackathon) → dispatch → collect → return.
+- *Prompt Strategy:* "Given this user action and page context, choose exactly one agent from this fixed list and extract the parameters it needs. Respond in JSON only."
+- *Interaction:* Sits in front of all other agents; every other agent's output passes back through it for trace logging.
+
+**2. Extraction Agent**
+- *Responsibilities:* Turn OCR text into structured, schema-conformant entities with bounding boxes and confidence scores.
+- *Inputs:* Raw OCR text + layout boxes, document type.
+- *Outputs:* `document_entities` rows, confidence-flagged review-queue items.
+- *Workflow:* OCR → JSON-mode extraction prompt → regex/unit validation → commit or queue.
+- *Prompt Strategy:* Strict JSON schema, few-shot examples per document type (P&ID vs. handwritten log vs. regulation text), explicit instruction to output `null`/omit rather than guess when uncertain.
+- *Interaction:* Hands off committed entities to the Graph Builder Agent.
+
+**3. Graph Builder Agent**
+- *Responsibilities:* Maintain the knowledge graph — create/update nodes and edges, classify relationship types, expose neighborhood queries.
+- *Inputs:* New entities from Extraction Agent, new tribal notes, explicit user "Verify Node Relation" actions.
+- *Outputs:* `graph_nodes`/`graph_edges` mutations, graph neighborhood JSON for the frontend.
+- *Workflow:* Co-occurrence detection → relationship-type classification prompt → NetworkX graph rebuild → serialize for React Flow.
+- *Prompt Strategy:* "Given these two co-occurring entities and the sentence they appeared in, label their relationship using one of: governed_by, documented_in, reported_against, located_in, annotated_by."
+- *Interaction:* Feeds the Copilot Agent's graph-neighborhood retrieval and the Tribal Knowledge Agent's auto-linking.
+
+**4. Copilot / RAG Agent**
+- *Responsibilities:* Answer natural-language questions with mandatory, verified citations.
+- *Inputs:* User query, retrieved vector chunks, graph neighborhood of mentioned entities.
+- *Outputs:* Cited answer text, citation objects, confidence/groundedness score.
+- *Workflow:* Retrieve → merge graph + vector context → compose under cite-or-refuse prompt → post-hoc citation verification → return.
+- *Prompt Strategy:* "You may only state facts present in the CONTEXT block below. Every numeric or regulatory claim must end with a citation tag in the form [DOC_ID]. If the answer is not in CONTEXT, say so explicitly — never guess."
+- *Interaction:* Consumes Graph Builder + vector store output; hands citation clicks to the document viewer.
+
+**5. RCA & Predictive Risk Agent**
+- *Responsibilities:* Generate structured RCA reports and forward-looking risk scores.
+- *Inputs:* Asset parameter history, linked work orders, OEM/regulatory thresholds.
+- *Outputs:* 5-Whys chain, Fishbone categorization, numeric risk score, forecast narrative.
+- *Workflow:* Pull graph neighborhood of the asset → deterministic slope/threshold calculation for the risk number → LLM composes the narrative *around* that pre-computed number (never invents its own number).
+- *Prompt Strategy:* "Given these facts and this pre-computed risk score, write a 5-Whys chain and Fishbone summary using only the facts provided. Do not alter the risk score."
+- *Interaction:* Reads from Graph Builder + relational maintenance data; writes to Notifications when risk crosses a threshold.
+
+**6. Compliance Agent**
+- *Responsibilities:* Deterministically compare live asset state against regulation thresholds and produce human-readable gap justifications.
+- *Inputs:* Asset current parameters, `compliance_regulations` thresholds, last inspection dates.
+- *Outputs:* Pass/Gap status per asset-regulation pair, gap justification text, exportable evidence package.
+- *Workflow:* Rule-based threshold comparison (code, not LLM) → LLM writes the one-paragraph justification citing the exact clause → package compiler assembles PDF/JSON evidence bundle.
+- *Prompt Strategy:* "Given this regulation clause and this measured plant condition, write one factual sentence explaining why this is a Gap, citing the clause code exactly as given. Do not add any new numbers."
+- *Interaction:* Triggers Notifications; supplies rows to the Audit Center; can be invoked by the Orchestrator from a Copilot compliance-flavored question.
+
+**7. Tribal Knowledge Agent**
+- *Responsibilities:* Capture free-text human insight, auto-link it to entities, and embed it for future retrieval.
+- *Inputs:* Free-text note, asset context, author.
+- *Outputs:* New `tribal_knowledge_notes` row, new `history`-type graph node/edge, ChromaDB embedding.
+- *Workflow:* Named-entity scan of the note text (reuse Extraction Agent's tag/regulation patterns) → auto-create edges to any mentioned entities → embed → commit.
+- *Prompt Strategy:* Minimal — mostly deterministic entity linking; LLM only used to generate a short one-line summary/title for the activity feed.
+- *Interaction:* Writes into the same graph and vector store the Copilot Agent reads from, which is what makes the note immediately citable.
+
+---
+
+# TECH STACK
+
+- **Frontend:** React 18 + Vite, Tailwind CSS, shadcn/ui component primitives, Lucide-React icons, Recharts, React Flow (knowledge graph canvas)
+- **Backend:** FastAPI (Python 3.11), Uvicorn, Pydantic v2, SQLAlchemy ORM
+- **Database:** SQLite for hackathon prototype (PostgreSQL-compatible schema for production upgrade)
+- **Vector Database:** ChromaDB (embedded/local mode)
+- **Embeddings:** Sentence-Transformers `all-MiniLM-L6-v2` (local, free, no API quota risk)
+- **LLM Orchestration:** LangChain (chains + prompt templates), Google Gemini API (`gemini-1.5-flash` primary, `gemini-1.5-pro` for RCA)
+- **OCR:** PaddleOCR (primary), PyMuPDF for native PDF text extraction
+- **Knowledge Graph:** NetworkX (in-memory graph logic), serialized to JSON for React Flow
+- **Auth:** JWT (python-jose), bcrypt password hashing
+- **Real-time:** FastAPI WebSocket endpoint for live notifications/alerts
+- **Deployment:** Replit (Nix environment, `.replit` run config launching Uvicorn + Vite build)
+
+---
+
+# FREE APIs
+
+**1. Google Gemini API**
+- Website: https://ai.google.dev
+- Purpose: Entity extraction, RAG answer composition, RCA/compliance narrative generation
+- Authentication: API key via `GEMINI_API_KEY`
+- Endpoints: `generateContent` (text), optional `embedContent`
+- Example Request:
+```
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=GEMINI_API_KEY
+{
+  "contents": [{"parts": [{"text": "Extract entities from this OCR text..."}]}]
+}
+```
+
+**2. Hugging Face Inference API**
+- Website: https://huggingface.co/inference-api
+- Purpose: Backup/alternative embedding or OCR-adjacent model calls if local compute is constrained
+- Authentication: Bearer token via `HF_API_KEY`
+- Endpoints: `POST /models/{model_id}`
+- Example Request:
+```
+POST https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2
+Authorization: Bearer HF_API_KEY
+{"inputs": "21-P-101B vibration exceeds threshold"}
+```
+
+**3. OCR.space API**
+- Website: https://ocr.space/ocrapi
+- Purpose: Free-tier cloud OCR fallback for scanned/handwritten documents if PaddleOCR is unavailable in the Replit container
+- Authentication: Free API key
+- Endpoints: `POST /parse/image`
+- Example Request:
+```
+POST https://apipro1.ocr.space/parse/image
+apikey: OCR_SPACE_KEY
+file=@shift-log-0417.jpg
+```
+
+**4. data.gov.in Open Government Data API**
+- Website: https://data.gov.in
+- Purpose: Optional real-world reference lookups for Indian industrial safety/regulatory datasets to enrich the compliance module's authenticity
+- Authentication: Free API key registration
+- Endpoints: Dataset-specific REST resources
+- Example Request:
+```
+GET https://api.data.gov.in/resource/{resource_id}?api-key=DATA_GOV_KEY&format=json
+```
+
+**5. OpenWeatherMap API**
+- Website: https://openweathermap.org/api
+- Purpose: Optional environmental-context enrichment for the Predictive Risk Agent (e.g., humidity correlating with sensor drift, as referenced in a tribal knowledge note)
+- Authentication: Free-tier API key
+- Endpoints: `GET /data/2.5/weather`
+- Example Request:
+```
+GET https://api.openweathermap.org/data/2.5/weather?q=Vadodara&appid=OWM_KEY
+```
+
+---
+
+# DATA MODELS
+
+```json
+// Document
+{
+  "id": "uuid",
+  "filename": "PID-03-REV4.pdf",
+  "doc_type": "PID | Manual | RegulationStandard | MaintenanceLog | WorkOrder",
+  "storage_path": "/uploads/PID-03-REV4.pdf",
+  "ocr_confidence": 0.94,
+  "last_updated": "2026-04-12"
+}
+
+// Asset
+{
+  "id": "uuid",
+  "tag": "21-P-101B",
+  "name": "High-Pressure Centrifugal Hydrocarbon Pump",
+  "unit_location": "Unit 3 - Hydrocracker Zone",
+  "status": "Warning",
+  "current_temp": 168,
+  "current_vibration": 4.2,
+  "current_flow": 142,
+  "max_flow": 150
+}
+
+// Maintenance Record
+{
+  "id": "uuid",
+  "asset_id": "uuid",
+  "record_date": "2026-03-02",
+  "activity": "Replaced mechanical seal elastomer rings",
+  "technician": "S. Rao"
+}
+
+// Inspection
+{
+  "id": "uuid",
+  "asset_id": "uuid",
+  "inspection_date": "2026-04-01",
+  "inspector": "A. Mehta",
+  "result": "Fail",
+  "notes": "Vibration scan overdue by 7 days"
+}
+
+// Compliance Check
+{
+  "id": "uuid",
+  "asset_id": "uuid",
+  "regulation_code": "OISD-STD-189",
+  "status": "Gap",
+  "evaluated_at": "2026-07-18T09:00:00Z"
+}
+
+// Incident
+{
+  "id": "uuid",
+  "asset_id": "uuid",
+  "description": "High vibration trip on recycle gas compressor",
+  "severity": "high",
+  "occurred_at": "2026-06-30T14:22:00Z"
+}
+
+// Tribal Knowledge Note
+{
+  "id": "uuid",
+  "asset_id": "uuid",
+  "author": "S. Rao",
+  "note_text": "Elastomer rings degrade faster above 165°C — swap to Viton spec early.",
+  "created_at": "2026-07-18T11:04:00Z"
+}
+
+// AI Conversation Message
+{
+  "id": "uuid",
+  "conversation_id": "uuid",
+  "role": "assistant",
+  "content": "According to OISD-STD-189 [Clause 4.2.1]...",
+  "agent_used": "copilot_rag_agent",
+  "citations": [{"label": "OISD-STD-189 [Clause 4.2.1]", "doc_id": "OISD-STD-189"}]
+}
+
+// Notification
+{
+  "id": "uuid",
+  "type": "compliance_gap",
+  "message": "21-C-05 now exceeds OISD-STD-189 vibration threshold",
+  "read": false
+}
+```
+
+---
+
+# MOCK DATA
+
+To make the prototype feel like a live enterprise deployment, seed the database with the following volumes of realistic industrial data at application startup (via a `seed.py` script run once):
+
+- **50 documents** — mix of P&ID drawings (`PID-01-REV3.pdf` … `PID-12-REV2.pdf`), OEM manuals (`OEM-PUMP-MANUAL.pdf`, `OEM-COMPRESSOR-MANUAL.pdf`, `OEM-EXCHANGER-MANUAL.pdf`, `OEM-VESSEL-MANUAL.pdf`), scanned handwritten shift logs (`SHIFT-LOG-0301.pdf` … `SHIFT-LOG-0417.pdf`), and regulation texts (`OISD-STD-189`, `OISD-STD-105`, `PESO-REG-22`, `FACTORIES-ACT-S87`, `FACTORIES-ACT-S92`).
+- **20 machines/assets** with realistic industrial equipment names across a Hydrocracker/Refinery unit, e.g.:
+  - `21-P-101B` — High-Pressure Centrifugal Hydrocarbon Pump
+  - `21-P-102A` — Boiler Feedwater Pump
+  - `21-V-02` — Feed Surge Vessel
+  - `21-V-07` — Flash Drum
+  - `21-C-05` — Recycle Gas Compressor
+  - `21-C-08` — Air Compressor (Utility)
+  - `21-E-11` — Feed/Effluent Heat Exchanger
+  - `21-E-14` — Air Cooler Bank
+  - `21-T-03` — Fractionation Tower
+  - `21-R-01` — Hydrocracker Reactor
+  - `21-F-02` — Fired Heater
+  - `21-K-06` — Turbine-Driven Blower
+  - (plus 8 more following the same `Unit-Type-Number` industrial tag convention)
+- **100 maintenance records** distributed across the 20 assets (avg. 5 each) spanning the last 18 months, with realistic activities: seal replacement, bearing regreasing, gasket change-out, alignment correction, vibration analysis, thermography scan, relief valve testing.
+- **30 inspections** (mix of Pass/Fail) tied to assets and regulation codes, with inspector names and dated notes.
+- **20 failure/incident records** with severity ratings and short root-cause-style descriptions, feeding the RCA Agent's historical grounding.
+- **10 compliance reports** — periodic audit snapshots per unit summarizing Pass/Gap counts over time, used to render a "compliance trend" chart.
+- **15 engineers/technicians** as seeded `users` rows across all four roles (e.g., S. Rao, A. Mehta, R. Iyer, P. Nair, K. Singh, and ten more), each attributable as the author of maintenance records, inspections, and tribal knowledge notes.
+
+All mock data should be internally consistent — e.g., the same technician name appears across a work order, a maintenance record, and a tribal knowledge note for the same asset, so the Knowledge Graph Explorer visibly shows one person's fingerprints across multiple silos, reinforcing the "tribal knowledge" narrative during the demo.
+
+---
+
+# REPLIT BUILD PLAN
+
+**Step 1 — Project Scaffolding**
+Create a new Replit project with a Python + Node dual environment. Initialize `backend/` (FastAPI) and `frontend/` (Vite + React + Tailwind) as sibling directories. Configure `.replit` and `replit.nix` to install both toolchains and run both processes (Uvicorn on port 8000, Vite dev server on port 5173, proxied together for the demo).
+
+**Step 2 — Backend Skeleton**
+Set up FastAPI app with routers: `auth`, `documents`, `assets`, `graph`, `chat`, `compliance`, `rca`, `notifications`. Add CORS middleware for the Vite dev origin. Configure SQLAlchemy with SQLite (`sqlite:///./apex_mind.db`) and Alembic (or simple `create_all`) for schema creation matching the DATABASE DESIGN section.
+
+**Step 3 — Auth Module**
+Implement JWT login/register endpoints, bcrypt password hashing, role-based dependency injection (`get_current_user`, `require_role`). Seed four demo accounts (one per role) in the seed script.
+
+**Step 4 — Database Seeding**
+Write `seed.py` implementing the full MOCK DATA volumes (50 documents, 20 assets, 100 maintenance records, 30 inspections, 20 incidents, 10 compliance reports, 15 users) with internally consistent cross-references. Run once on first boot if the DB is empty.
+
+**Step 5 — Document Storage & OCR Pipeline**
+Implement file upload endpoint storing to `/uploads`. Integrate PyMuPDF for native PDF text and PaddleOCR (or OCR.space fallback) for scanned/handwritten sources. Return raw text + layout boxes.
+
+**Step 6 — Entity Extraction Agent**
+Implement the Gemini JSON-mode extraction call with the regex-validated schema; write results to `document_entities`; route sub-0.6-confidence items to a `review_queue` table/flag.
+
+**Step 7 — Embedding & Vector Store**
+Chunk extracted text (400 tokens / 50 overlap), embed with Sentence-Transformers, upsert into a ChromaDB collection namespaced by asset tag; also embed tribal knowledge notes on creation.
+
+**Step 8 — Knowledge Graph Engine**
+Implement the Graph Builder Agent: on new entities, upsert `graph_nodes`/`graph_edges`; build a NetworkX graph loader that serializes to JSON for the frontend; implement `GET /graph?filters=...` and `GET /graph/{node_id}/neighbors`.
+
+**Step 9 — Copilot / RAG Agent**
+Implement the Orchestrator's intent router (simple rule-based classifier is sufficient for the hackathon), the retrieval merge (vector top-k + graph neighborhood), and the cite-or-refuse Gemini prompt with post-hoc citation verification. Expose `POST /chat`.
+
+**Step 10 — RCA & Predictive Risk Agent**
+Implement the deterministic risk-score calculation (threshold/slope comparison against OEM + regulatory limits) and the LLM narrative composer constrained to that pre-computed score. Expose `POST /rca/{asset_tag}`.
+
+**Step 11 — Compliance Agent**
+Implement the rule-based threshold comparator against `compliance_regulations`, the LLM gap-justification writer, and the evidence package compiler (simple PDF/JSON bundling of clause + reading + linked work order). Expose `GET /compliance` and `POST /compliance/{check_id}/export`.
+
+**Step 12 — Tribal Knowledge Agent**
+Implement `POST /tribal-knowledge` — auto-entity-link the note text, create the graph node/edge, embed into ChromaDB, and push a Dashboard activity-feed event over WebSocket.
+
+**Step 13 — Notifications & WebSocket Layer**
+Implement a WebSocket endpoint broadcasting compliance gap and risk-threshold events; frontend subscribes and renders toast notifications and updates the Dashboard KPI cards live.
+
+**Step 14 — Frontend Shell**
+Build the persistent sidebar layout (NAV_ITEMS: Dashboard, Ingestion, Knowledge Graph, Copilot, Audit Center), the shared Card/SectionHeader/StatusPill component primitives, and the dark theme Tailwind config matching the palette in UI/UX DESIGN.
+
+**Step 15 — Dashboard Hub Page**
+Wire KPI cards, uptime AreaChart (Recharts), asset health list, and the live activity feed (WebSocket-driven) to their respective backend endpoints.
+
+**Step 16 — Ingestion Sandbox Page**
+Build the document bank selector, the document viewer with toggleable bounding-box overlay (rendered from `document_entities`), and the entity chip list; wire the "Extraction View" toggle and confidence indicators.
+
+**Step 17 — Knowledge Graph Page**
+Integrate React Flow (or the flex/absolute-position canvas pattern) rendering nodes/edges from `GET /graph`; implement filter chips, node click → neighbor highlight, info panel with "Verify Node Relation," and the tribal knowledge capture form wired to `POST /tribal-knowledge`.
+
+**Step 18 — Field Copilot Page**
+Build the chat stream UI wired to `POST /chat`, canned benchmark question chips, the voice-simulation mic button (mock transcription toggle acceptable for demo), the citation-click → source panel behavior, and the RCA tab wired to `POST /rca/{asset_tag}`.
+
+**Step 19 — HSE Audit Center Page**
+Build the compliance table wired to `GET /compliance`, the Pass/Gap pie chart, and the per-row "Export Evidence" action wired to `POST /compliance/{check_id}/export` with a generating → ready UI state.
+
+**Step 20 — Agent Trace Panel (Judge-Wow)**
+Add a collapsible panel (accessible from the Copilot page) that lists the last N `agent_trace_logs` entries with agent name, latency, and confidence, visibly proving the multi-agent architecture during the demo.
+
+**Step 21 — Polish Pass**
+Add skeleton loading states, empty states, toast confirmations, responsive breakpoints, and keyboard focus states across all five pages per the UI/UX DESIGN section.
+
+**Step 22 — QA & Demo Rehearsal**
+Run through the full COMPLETE USER FLOW end to end at least three times, confirming every citation click, every graph node click, and every export button works without errors; time the walkthrough against the HACKATHON DEMO SCRIPT.
+
+**Step 23 — Deployment**
+Finalize `.replit` run configuration to boot both backend and frontend (or serve the Vite production build statically from FastAPI) with a single "Run" click; confirm all API keys are set in Replit Secrets; publish the Replit web URL for judges.
+
+---
+
+# HACKATHON DEMO SCRIPT (5 Minutes)
+
+**0:00–0:30 — Hook**
+Open on the Dashboard Hub. Say: "Engineers in heavy industry lose 35% of their day searching across 7 to 12 disconnected systems just to answer one question. APEX-Mind fuses all of it — drawings, manuals, regulations, work orders, and the knowledge in people's heads — into one deterministic Asset Brain." Point at the KPI cards and the live activity feed.
+
+**0:30–1:15 — Ingestion**
+Click into **Ingestion Sandbox**. Select the handwritten shift log document. Click "Extraction View." Say: "Watch it read a real handwritten maintenance note and pull out the equipment tag, the parameter, and the exact location — no manual tagging." Point at the bounding boxes populating live.
+
+**1:15–2:15 — Knowledge Graph**
+Switch to **Knowledge Graph Brain**. Click node `21-P-101B`. Say: "One click and every connected fact lights up — its P&ID location, its OEM manual, its work order history, and the exact regulation that governs it." Click "Verify Node Relation" to show human-in-the-loop trust.
+
+**2:15–3:15 — Field Copilot**
+Switch to **Field Copilot**. Click the mic button, say (or type): "What is the maintenance safety protocol for 21-P-101B under OISD standards?" Let the cited answer render. Click the `[OISD-STD-189]` citation — the exact regulation clause opens on the right. Say: "Every number is traceable. This system cannot hallucinate a safety threshold."
+
+**3:15–4:00 — RCA & Predictive Risk**
+Switch to the **RCA tab**, select `21-C-05`. Show the 5-Whys chain, Fishbone categories, and the predictive risk score. Say: "It doesn't just answer questions — it forecasts failure before it happens."
+
+**4:00–4:40 — Compliance & Tribal Knowledge**
+Switch to **HSE Audit Center**, point at the Gap row for `21-C-05`, click "Export Evidence." Say: "One click produces a defensible audit package." Then jump back to the Knowledge Graph, add a tribal note ("elastomer rings degrade faster above 165°C"), click "Save to Graph," and immediately show it appear on the Dashboard feed. Say: "That insight just became permanent institutional memory — the exact antidote to the retirement cliff."
+
+**4:40–5:00 — Close**
+Return to the Dashboard. Say: "APEX-Mind doesn't just search documents — it builds a compounding, explainable, zero-hallucination brain for the plant, one that gets smarter every single day someone uses it." End on the KPI cards.
+
+---
+
+# FUTURE ROADMAP
+
+**Version 2 Features**
+- Real computer-vision model fine-tuned on actual P&ID symbol libraries (replacing mock bounding boxes with production-grade detection).
+- Live IoT/SCADA sensor integration replacing simulated parameter feeds with real-time telemetry.
+- Multi-plant, multi-tenant support with cross-site knowledge graph federation.
+- Mobile native app (offline-first) for field technicians with true speech-to-text in Hindi/Hinglish/regional languages.
+- Automated work order generation directly into existing CMMS systems (SAP PM, Maximo) via connector APIs.
+- Fine-tuned domain LLM (or RAG-optimized smaller model) trained specifically on OISD/PESO/Factories Act corpora for higher-precision compliance answers.
+
+**Commercialization Opportunities**
+- SaaS subscription per plant/site, tiered by number of assets and documents ingested.
+- Premium "Compliance-as-a-Service" tier bundling automated audit evidence generation for HSE consulting firms.
+- Marketplace of pre-built regulatory packs (OISD, PESO, OSHA, ATEX) sold as add-on modules for global expansion beyond India.
+
+**Revenue Model**
+- Per-asset-per-month licensing for the core Asset Brain.
+- Usage-based pricing tier for LLM-heavy features (Copilot queries, RCA generations).
+- Professional services revenue for initial document corpus ingestion and knowledge graph bootstrapping at new client sites.
+
+**Scalability**
+- Swap SQLite → PostgreSQL and ChromaDB (embedded) → a managed vector DB (Pinecone/Weaviate) for multi-plant scale without any application-layer rewrite, since the schema and retrieval interfaces are designed to be storage-agnostic from day one.
+- Horizontal scale of the FastAPI layer behind a load balancer, with the Knowledge Graph Engine promoted to a dedicated Neo4j instance once graph size exceeds in-memory NetworkX practicality.
